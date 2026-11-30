@@ -900,7 +900,13 @@ pub struct ObscuraHttpClient {
     /// Lets `fetch_file_url` read local files. Off by default. Atomic because
     /// `BrowserContext` flips it after the client is already shared.
     allow_file_access: AtomicBool,
+    /// tbrowse patch: sees each Document response (final URL, lowercase headers, unread body) before its
+    /// body is read. Returns the response to carry on, or `None` after taking it; `fetch` then fails.
+    pub document_hook: std::sync::RwLock<Option<DocumentHook>>,
 }
+
+pub type DocumentHook =
+    Box<dyn Fn(&Url, &HashMap<String, String>, reqwest::Response) -> Option<reqwest::Response> + Send + Sync>;
 
 const RESOURCE_CACHE_MAX_ENTRIES: usize = 256;
 const RESOURCE_CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
@@ -1177,6 +1183,7 @@ impl ObscuraHttpClient {
             resource_loader: std::sync::Mutex::new(ResourceLoaderState::default()),
             allow_private_network,
             allow_file_access: AtomicBool::new(false),
+            document_hook: std::sync::RwLock::new(None),
         }
     }
 
@@ -1809,6 +1816,18 @@ impl ObscuraHttpClient {
                     continue;
                 }
             }
+
+            let resp = if request.resource_type == ResourceType::Document {
+                match self.document_hook.read().unwrap().as_ref() {
+                    Some(hook) => match hook(&current_url, &response_headers, resp) {
+                        Some(resp) => resp,
+                        None => return Err(ObscuraNetError::Network("response taken by the document hook".into())),
+                    },
+                    None => resp,
+                }
+            } else {
+                resp
+            };
 
             let response = Response {
                 url: current_url,
