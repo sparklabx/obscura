@@ -1199,7 +1199,9 @@ impl ObscuraHttpClient {
         self.client.get_or_init(|| async {
             let mut builder = Client::builder()
                 .redirect(Policy::none())
-                .timeout(self.timeout)
+                // tbrowse patch: no total deadline, it would cut off long downloads
+                .connect_timeout(self.timeout)
+                .read_timeout(self.timeout)
                 .danger_accept_invalid_certs(false)
                 // Read a folded header line (obs-fold) as browsers do instead of
                 // failing the response.
