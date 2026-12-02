@@ -8,6 +8,8 @@ description = "Optional scoped render layer for Obscura: layout (taffy) and, wit
 
 [features]
 default = []
+# Leaves the 10 MiB color emoji face out of the binary (emoji are measured with the fallback fonts).
+no-emoji-font = []
 # Rasterize the laid-out tree to a pixmap (tiny-skia) with text (cosmic-text
 # shaping + line breaking, ab_glyph fallback) and images.
 # Off by default; the layout core (getBoundingClientRect etc.) works without it.

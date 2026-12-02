@@ -53,6 +53,7 @@ static MONO_O: &[u8] = include_bytes!("../assets/liberation-mono-oblique.ttf");
 static MONO_BO: &[u8] = include_bytes!("../assets/liberation-mono-boldoblique.ttf");
 static SYSTEM_R: &[u8] = include_bytes!("../assets/dejavu-sans.ttf");
 static SYSTEM_B: &[u8] = include_bytes!("../assets/dejavu-sans-bold.ttf");
+#[cfg(not(feature = "no-emoji-font"))]
 static EMOJI_R: &[u8] = include_bytes!("../assets/noto-color-emoji.ttf");
 #[cfg(test)]
 static FALLBACK: &[u8] = SYSTEM_R;
@@ -242,6 +243,7 @@ struct CachedWebFontSet {
 
 static FONT_DIRECTORIES: OnceLock<Vec<PathBuf>> = OnceLock::new();
 static BASE_FONT_DATABASE: OnceLock<FontDatabase> = OnceLock::new();
+#[cfg(not(feature = "no-emoji-font"))]
 static EMOJI_FONT_DATABASE: OnceLock<FontDatabase> = OnceLock::new();
 static WEB_FONT_DATABASES: OnceLock<Mutex<VecDeque<Arc<CachedWebFontSet>>>> = OnceLock::new();
 
@@ -379,6 +381,9 @@ fn base_font_database(load_emoji: bool) -> &'static FontDatabase {
     if !load_emoji {
         return base;
     }
+    #[cfg(feature = "no-emoji-font")]
+    return base;
+    #[cfg(not(feature = "no-emoji-font"))]
     EMOJI_FONT_DATABASE.get_or_init(|| {
         let (mut database, _) = (*base).clone();
         let declarations = database
@@ -5984,6 +5989,7 @@ gamma</div>"#,
         assert_eq!(sample_gradient(&flat, 3.0, 3.0, 20.0, 20.0), [7, 8, 9, 255]);
     }
 
+    #[cfg(not(feature = "no-emoji-font"))]
     #[test]
     fn emoji_font_is_loaded_only_for_emoji_documents() {
         assert!(!text_may_need_emoji_font("Plain text and arrows ->"));
